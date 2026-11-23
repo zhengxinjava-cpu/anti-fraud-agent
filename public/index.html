@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>反诈卫士 · AI 反诈骗智能助手</title>
+  <meta name="description" content="AI 反诈智能助手：可疑短信与话术风险检测、反诈知识问答、十大高发诈骗类型科普。如遇诈骗请立即拨打 96110。">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">🛡️</span>
+        <div class="brand-text">
+          <h1>反诈卫士</h1>
+          <p>AI 智能反诈骗助手</p>
+        </div>
+      </div>
+      <div class="hotline">
+        <span class="hotline-label">反诈专线</span>
+        <a class="hotline-number" href="tel:96110">96110</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 功能切换 -->
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="chat" role="tab">💬 智能问答</button>
+    <button class="tab" data-tab="detect" role="tab">🚨 风险检测</button>
+    <button class="tab" data-tab="knowledge" role="tab">📚 反诈知识库</button>
+  </nav>
+
+  <main>
+    <!-- 视图一：智能问答 -->
+    <section id="view-chat" class="view active" role="tabpanel">
+      <div class="chat-wrap">
+        <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+        <div class="chat-quick" id="chatQuick"></div>
+        <form class="chat-input" id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" maxlength="2000"
+                 placeholder="输入你的问题，例如：收到自称客服的退款电话怎么办？">
+          <button type="submit" id="chatSendBtn" class="btn-primary">发送</button>
+        </form>
+        <p class="chat-hint">内容由 AI 生成，仅供参考 · 紧急情况请拨打 96110 / 110</p>
+      </div>
+    </section>
+
+    <!-- 视图二：风险检测 -->
+    <section id="view-detect" class="view" role="tabpanel">
+      <div class="detect-wrap">
+        <div class="detect-intro">
+          <h2>🚨 可疑内容风险检测</h2>
+          <p>把收到的<b>可疑短信、聊天话术、中奖通知、链接描述</b>粘贴到下方，AI 将结合反诈知识库研判风险等级、指出可疑话术并给出防范建议。</p>
+        </div>
+        <div class="detect-examples" id="detectExamples">
+          <span>试试示例：</span>
+        </div>
+        <textarea id="detectInput" rows="6" maxlength="4000"
+                  placeholder="在此粘贴需要检测的可疑内容……&#10;例如：【XX快递】您的包裹已滞留，请点击 xxx.com 处理，逾期退回。"></textarea>
+        <div class="detect-actions">
+          <button id="detectBtn" class="btn-primary btn-lg">🚨 开始检测</button>
+          <button id="detectClearBtn" class="btn-ghost">清空</button>
+        </div>
+        <div id="detectResult" class="detect-result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 视图三：反诈知识库 -->
+    <section id="view-knowledge" class="view" role="tabpanel">
+      <div class="kb-wrap">
+        <div class="kb-stats" id="kbStats"></div>
+        <div class="kb-section">
+          <h2>🧭 通用反诈常识</h2>
+          <div class="kb-topics" id="kbTopics"></div>
+        </div>
+        <div class="kb-section">
+          <h2>⚠️ 十大高发诈骗类型</h2>
+          <div class="kb-types" id="kbTypes"></div>
+        </div>
+        <div class="kb-section">
+          <h2>❓ 反诈常见问答</h2>
+          <div class="kb-faqs" id="kbFaqs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <p>⚠️ 本工具仅供辅助参考，不能替代官方反诈渠道。如遇诈骗请立即拨打 <b>110</b> 报警或 <b>96110</b> 反诈专线。</p>
+    <p class="footer-sub">Powered by 智谱 GLM 大模型 · RAG 知识库检索增强 · 建议安装「国家反诈中心」APP</p>
+  </footer>
+
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
