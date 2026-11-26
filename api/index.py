@@ -24,6 +24,8 @@ from typing import List, Optional
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 app = FastAPI(
@@ -39,6 +41,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# 挂载静态前端文件（CSS/JS 等）
+app.mount(
+    "/static",
+    StaticFiles(directory=str(Path(__file__).resolve().parent.parent / "public")),
+    name="static",
+)
+
+
+@app.get("/")
+async def root():
+    """首页：返回前端聊天页面"""
+    return FileResponse(str(Path(__file__).resolve().parent.parent / "public" / "index.html"))
+
 
 # ---------------------------------------------------------------- 本地 .env 加载
 def _load_dotenv():
