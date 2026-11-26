@@ -17,10 +17,10 @@
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                    Vercel 部署                        │
+│                    Render 部署                         │
 │                                                      │
 │  public/ (静态前端 CDN)        api/index.py (FastAPI) │
-│  HTML + CSS + 原生JS    ───►   Serverless Function    │
+│  HTML + CSS + 原生JS    ───►   Python Web Service     │
 │                              /api/chat   智能问答     │
 │                              /api/detect 风险检测     │
 │                              /api/knowledge 知识库   │
@@ -32,8 +32,8 @@
                        │
                        ▼
           智谱开放平台 (open.bigmodel.cn)
-          · glm-4.7-flash   免费 LLM（对话/研判）
-          · embedding-3     向量模型（0.5元/百万tokens）
+          · glm-4.5-flash   免费 LLM（对话/研判，备用降级）
+          · embedding-3     向量模型（0.5元/百万tokens，可选）
 ```
 
 **RAG 流程**：用户提问 → 调用 embedding 接口向量化 → 与 `data/vectors.json` 中的预计算向量做余弦相似度检索 Top-K → 将知识片段注入 System Prompt → 调用 glm-4.7-flash 生成回答（带引用来源）。
@@ -44,7 +44,7 @@
 ```
 anti-fraud-agent/
 ├── api/
-│   └── index.py              # FastAPI 应用（Vercel Serverless Function）
+│   └── index.py              # FastAPI 应用（Render Web Service）
 ├── backend/                  # 离线工具（不参与线上部署）
 │   ├── build_kb.py           # 知识库构建脚本（生成 vectors.json）
 │   ├── requirements.txt      # 脚本依赖
@@ -58,8 +58,8 @@ anti-fraud-agent/
 │   ├── index.html
 │   ├── css/style.css
 │   └── js/{ui.js, app.js}
-├── requirements.txt          # 线上依赖（fastapi + requests）
-├── vercel.json               # Vercel 部署配置
+├── requirements.txt          # 线上依赖（fastapi + requests + uvicorn）
+├── render.yaml               # Render 部署配置
 ├── .env.example              # 环境变量示例
 └── README.md
 ```
@@ -93,18 +93,17 @@ python backend/build_kb.py --no-embed
 
 ```powershell
 pip install -r requirements.txt
-pip install uvicorn
 
-# 方式 A：用 Vercel CLI（模拟线上环境，自动读取 .env）
-npm i -g vercel
-vercel dev
-
-# 方式 B：直接用 uvicorn
+# 启动后端 API
 python -m uvicorn api.index:app --reload --port 8000
-# 前端另开静态服务器指向 public/，并加参数 ?api=http://127.0.0.1:8000
+
+# 启动前端静态服务器（另开一个 PowerShell 窗口）
+python -m http.server 5500 --directory public
+
+# 浏览器打开：http://127.0.0.1:5500/index.html?api=http://127.0.0.1:8000
 ```
 
-## ☁️ 部署上线（GitHub + Vercel）
+## ☁️ 部署上线（GitHub + Render）
 
 ### 1. 推送到 GitHub
 
@@ -117,24 +116,29 @@ git remote add origin https://github.com/<你的用户名>/anti-fraud-agent.git
 git push -u origin main
 ```
 
-### 2. 导入 Vercel
+### 2. 导入 Render
 
-1. 打开 [vercel.com](https://vercel.com)，用 GitHub 账号登录
-2. **Add New → Project** → 选择刚推送的仓库 **Import**
-3. Framework Preset 保持默认即可（`vercel.json` 已通过 `framework: null` 显式声明为纯静态 + API 混合模式），直接点 **Deploy**
-4. 部署完成后获得 `https://<项目名>.vercel.app` 访问地址
+1. 打开 [render.com](https://render.com)，用 GitHub 账号登录
+2. 点击 **New + → Web Service**
+3. 连接 GitHub 账号，选择仓库 **`anti-fraud-agent`**
+4. 环境（Environment）选 **Python**
+5. Region 选离你最近的区域（如 `Oregon`、`Singapore`）
+6. Render 会自动识别 `render.yaml`，构建命令和启动命令会自动填好：
+   - **Build Command**：`pip install -r requirements.txt`
+   - **Start Command**：`uvicorn api.index:app --host 0.0.0.0 --port $PORT`
+7. 直接点 **Create Web Service**
 
 ### 3. 配置环境变量（关键步骤）
 
-Vercel 项目 → **Settings → Environment Variables**：
+Render 项目 → **Environment Variables**：
 
 | 变量名 | 值 | 说明 |
 |--------|-----|------|
 | `ZHIPU_API_KEY` | 你的智谱 API Key | ✅ 必填 |
-| `LLM_MODEL` | `glm-4.7-flash` | 可选，默认免费模型 |
+| `LLM_MODEL` | `glm-4.5-flash` | 可选，默认免费模型（实测可用） |
 | `RAG_TOP_K` | `5` | 可选，检索条数 |
 
-> ⚠️ 添加环境变量后需要**重新部署**才会生效（Deployments → 最新记录 → ⋯ → Redeploy）。
+添加完成后点击 **Save Changes**，Render 会自动重新部署。
 
 ### 4. 升级为向量检索（强烈推荐）
 
@@ -147,14 +151,14 @@ python backend/build_kb.py        # 调用智谱 embedding-3，约几秒钟
 
 git add data/vectors.json
 git commit -m "feat: 知识库向量构建"
-git push                          # Vercel 检测到推送会自动重新部署
+git push                          # Render 检测到推送会自动重新部署
 ```
 
 > 成本参考：52 篇文档 × 约 300 字 ≈ 5 万 tokens ≈ **0.025 元**，几乎免费。
 
 ### 5. 验证部署
 
-浏览器访问 `https://<你的域名>/api/health`，应返回：
+浏览器访问 `https://<你的域名>.onrender.com/api/health`，应返回：
 
 ```json
 {
@@ -174,10 +178,10 @@ git push                          # Vercel 检测到推送会自动重新部署
 |------|--------|------|
 | `ZHIPU_API_KEY` | 无 | 智谱 API Key，**必需** |
 | `ZHIPU_BASE_URL` | `https://open.bigmodel.cn/api/paas/v4` | API 地址（一般无需修改） |
-| `LLM_MODEL` | `glm-4.7-flash` | 对话/研判模型（免费）；可换 `glm-5.3-flash` 等更强模型 |
-| `FALLBACK_LLM_MODELS` | `glm-4.5-flash,glm-4-flash-250414` | 备用免费模型链：主模型 429 限流时自动降级，保证可用性 |
+| `LLM_MODEL` | `glm-4.5-flash` | 对话/研判模型（免费）；可换 `glm-4.7-flash`、`glm-4-flash-250414` 等 |
+| `FALLBACK_LLM_MODELS` | `glm-4.7-flash,glm-4-flash-250414` | 备用免费模型链：主模型 429 限流时自动降级，保证可用性 |
 | `LLM_TIMEOUT` | `30` | 单次 LLM 请求超时（秒） |
-| `LLM_TOTAL_BUDGET` | `45` | 单次请求 LLM 环节总时间预算（秒），需小于 Vercel 函数时长上限 |
+| `LLM_TOTAL_BUDGET` | `45` | 单次请求 LLM 环节总时间预算（秒） |
 | `EMBEDDING_MODEL` | `embedding-3` | 向量模型 |
 | `RAG_TOP_K` | `5` | 每次检索注入的知识条数（1-10） |
 
